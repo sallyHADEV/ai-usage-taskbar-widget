@@ -80,3 +80,16 @@ test('환경변수로 일반 설치와 Store 패키지 데이터 경로를 탐�
     )
   } finally { fs.rmSync(root, { recursive: true, force: true }) }
 })
+
+test('Claude-Data 로 옮겨진 앱 데이터 경로를 예전 경로보다 먼저 탐색한다', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-path-test-'))
+  try {
+    fs.mkdirSync(path.join(root, 'Claude-Data', 'claude_fixture'), { recursive: true })
+    fs.mkdirSync(path.join(root, 'Claude-Data', 'other'))
+    fs.writeFileSync(path.join(root, 'Claude-Data', 'README.txt'), '')
+    assert.deepEqual(
+      findClaudeDataDirs({ APPDATA: path.join(root, 'Roaming'), LOCALAPPDATA: root }),
+      [path.join(root, 'Claude-Data', 'claude_fixture'), path.join(root, 'Roaming', 'Claude')]
+    )
+  } finally { fs.rmSync(root, { recursive: true, force: true }) }
+})
