@@ -160,8 +160,13 @@ function renderUsageTab(state: AppState): string {
   return state.usages.map((u) => {
     const primaryUsed = u.primaryQuota.percentUsed
     const weeklyUsed = u.weeklyQuota?.percentUsed ?? 0
-    const primaryColor = isMono ? '#D1D5DB' : parseUsageColor(primaryUsed, state.config.colorByUsage, u.brandColor)
-    const weeklyColor = isMono ? '#9CA3AF' : parseUsageColor(weeklyUsed, state.config.colorByUsage, '#9CA3AF')
+    // 실측값이 없으면 0% 대신 '--' 로 표시한다 (실제 사용량 0% 와 구분)
+    const hasPrimary = u.status === 'ready' || u.status === 'stale'
+    const hasWeekly = hasPrimary && !!u.weeklyQuota
+    const primaryText = hasPrimary ? `${primaryUsed}%` : '--'
+    const weeklyText = hasWeekly ? `${weeklyUsed}%` : '--'
+    const primaryColor = !hasPrimary ? 'var(--text-muted)' : isMono ? '#D1D5DB' : parseUsageColor(primaryUsed, state.config.colorByUsage, u.brandColor)
+    const weeklyColor = !hasWeekly ? 'var(--text-muted)' : isMono ? '#9CA3AF' : parseUsageColor(weeklyUsed, state.config.colorByUsage, '#9CA3AF')
 
     let displayedModels = u.models || []
     if (u.provider === 'antigravity' && displayedModels.length > 1) {
@@ -214,7 +219,7 @@ function renderUsageTab(state: AppState): string {
               <span>${t('weeklyLimit')}</span>
               <span>${t('usageLabel')}</span>
             </div>
-            <div class="quota-box-percent" style="color: ${primaryColor}">${primaryUsed}%</div>
+            <div class="quota-box-percent" style="color: ${primaryColor}">${primaryText}</div>
             <div class="quota-box-reset">${t('resetLabel', { time: `<strong>${u.primaryQuota.resetCountdown}</strong>` })}</div>
           </div>
           ` : `
@@ -223,7 +228,7 @@ function renderUsageTab(state: AppState): string {
               <span>${t('sessionLimit5h')}</span>
               <span>${t('usageLabel')}</span>
             </div>
-            <div class="quota-box-percent" style="color: ${primaryColor}">${primaryUsed}%</div>
+            <div class="quota-box-percent" style="color: ${primaryColor}">${primaryText}</div>
             <div class="quota-box-reset">${t('resetLabel', { time: `<strong>${u.primaryQuota.resetCountdown}</strong>` })}</div>
           </div>
           <div class="quota-box">
@@ -231,7 +236,7 @@ function renderUsageTab(state: AppState): string {
               <span>${t('weeklyLimit')}</span>
               <span>${t('usageLabel')}</span>
             </div>
-            <div class="quota-box-percent" style="color: ${weeklyColor}">${weeklyUsed}%</div>
+            <div class="quota-box-percent" style="color: ${weeklyColor}">${weeklyText}</div>
             <div class="quota-box-reset">${t('resetLabel', { time: `<strong>${u.weeklyQuota?.resetCountdown || '--'}</strong>` })}</div>
           </div>
           `}

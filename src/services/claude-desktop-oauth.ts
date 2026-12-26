@@ -7,6 +7,15 @@ import type { AccountConfig, AccountUsage, QuotaInfo } from '../common/types.js'
 
 export function findClaudeDataDirs(env: NodeJS.ProcessEnv = process.env): string[] {
   const dirs: string[] = []
+  if (env.LOCALAPPDATA) {
+    // 최신 Store 앱은 데이터를 여기로 옮긴다. 예전 폴더에 남은 기록보다 먼저 읽는다
+    const claudeData = path.join(env.LOCALAPPDATA, 'Claude-Data')
+    try {
+      for (const entry of fs.readdirSync(claudeData, { withFileTypes: true })) {
+        if (entry.isDirectory() && /^Claude_/i.test(entry.name)) dirs.push(path.join(claudeData, entry.name))
+      }
+    } catch { /* 예전 버전 앱에는 없는 폴더 */ }
+  }
   if (env.APPDATA) dirs.push(path.join(env.APPDATA, 'Claude'))
   if (env.LOCALAPPDATA) {
     const packages = path.join(env.LOCALAPPDATA, 'Packages')
